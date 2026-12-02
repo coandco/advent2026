@@ -3,13 +3,11 @@ from collections import Counter
 
 from utils import read_data
 
-POSITIONS: dict[str, int] = {c: i for i, c in enumerate("roygbv")}
+POS: dict[str, int] = {c: i for i, c in enumerate("roygbv")}
 
 
 def calc_distance(start: str, end: str) -> int:
-    if POSITIONS[end] > POSITIONS[start]:
-        return POSITIONS[end] - POSITIONS[start]
-    return 6 - POSITIONS[start] + POSITIONS[end]
+    return POS[end] - POS[start] if POS[end] > POS[start] else 6 - POS[start] + POS[end]
 
 
 def total_distance(waypoints: str) -> int:

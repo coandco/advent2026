@@ -7,7 +7,7 @@ POS: dict[str, int] = {c: i for i, c in enumerate("roygbv")}
 
 
 def calc_distance(start: str, end: str) -> int:
-    return POS[end] - POS[start] if POS[end] > POS[start] else 6 - POS[start] + POS[end]
+    return (POS[end] - POS[start]) % 6 or 6
 
 
 def total_distance(waypoints: str) -> int:

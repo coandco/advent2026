@@ -7,6 +7,8 @@ from typing import Callable, Iterable
 
 from utils import read_data
 
+DIGITS = re.compile(r"\d+")
+
 
 class Machine:
     buttons: dict[str, Callable[..., int]] = {}
@@ -14,18 +16,19 @@ class Machine:
     def __init__(self, buttons_str: str):
         buttons: dict[str, Callable[..., int]] = {}
         for button_str in buttons_str.split(" "):
-            if m := re.fullmatch(r"\[(\d)]", button_str):
-                buttons[button_str] = partial(Machine.append, int(m.group(1)))
-            elif m := re.fullmatch(r"\[\*(\d+)]", button_str):
-                buttons[button_str] = partial(Machine.mult, int(m.group(1)))
-            elif m := re.fullmatch(r"\[/(\d+)]", button_str):
-                buttons[button_str] = partial(Machine.div, int(m.group(1)))
-            elif m := re.fullmatch(r"\[(\d+)->(\d+)]", button_str):
-                buttons[button_str] = partial(Machine.replace, int(m.group(1)), int(m.group(2)))
-            elif button_str == "[oct]":
+            numbers = DIGITS.findall(button_str)
+            if "oct" in button_str:
                 buttons[button_str] = Machine.oct
-            elif button_str == "[bksp]":
+            elif "bksp" in button_str:
                 buttons[button_str] = Machine.bksp
+            elif "*" in button_str:
+                buttons[button_str] = partial(Machine.mult, int(numbers[0]))
+            elif "/" in button_str:
+                buttons[button_str] = partial(Machine.div, int(numbers[0]))
+            elif "->" in button_str:
+                buttons[button_str] = partial(Machine.replace, int(numbers[0]), int(numbers[1]))
+            else:
+                buttons[button_str] = partial(Machine.append, int(numbers[0]))
         self.buttons = buttons
 
     def reachable_numbers(self, max_presses: int = 3) -> Iterable[int]:
@@ -33,8 +36,8 @@ class Machine:
         for i in range(1, max_presses + 1):
             new_reached_nums = set(reached_nums)
             for num in reached_nums:
-                for button in self.buttons:
-                    new_num = self.buttons[button](num)
+                for button in self.buttons.values():
+                    new_num = button(num)
                     if len(str(new_num)) <= 4:
                         new_reached_nums.add(new_num)
             if reached_nums == new_reached_nums:

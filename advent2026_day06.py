@@ -64,7 +64,7 @@ class Connections:
                 return corner, distances
         raise Exception("Couldn't find top-left corner!")
 
-    def get_coord_for(self, node: int) -> Coord:
+    def get_coord_for(self, node: int) -> str:
         origin_distances = self.distances(node)
         top_left, tl_distances = self.find_top_left()
         o1, o2, o3 = origin_distances[1], origin_distances[2], origin_distances[3]
@@ -79,7 +79,7 @@ class Connections:
             # Similarly, we know that for the real point, it's down and to the right of the top-left corner,
             # so the sum of its coordinates must be the sum of the corner's coordinates plus the distance to the corner
             if point.x + point.y == origin_distances[top_left] + tl_x_plus_y:
-                return point
+                return f"{point.x},{point.y}"
         raise Exception(f"Wasn't able to get the coords for node {node}!")
 
 

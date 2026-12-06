@@ -1,7 +1,19 @@
 import time
 from collections import defaultdict
+from typing import Iterable
 
-from utils import read_data
+from utils import BaseCoord, read_data
+
+
+class Coord(BaseCoord):
+    def all_n_away(self, n: int) -> Iterable["Coord"]:
+        for dx in range(-n, n + 1):
+            dy = n - abs(dx)
+            # Output the upper side
+            yield Coord(x=self.x + dx, y=self.y + dy)
+            # Output the lower side if we're not on the meridian
+            if dy != 0:
+                yield Coord(x=self.x + dx, y=self.y - dy)
 
 
 class Connections:
@@ -41,10 +53,36 @@ class Connections:
                 return node
         raise Exception("Couldn't find middle!")
 
+    def find_top_left(self) -> tuple[int, dict[int, int]]:
+        for corner in self.corners():
+            distances = self.distances(corner)
+            # Point 1 (47,30) is in the +x/+y direction from the top-left corner,
+            # and point 3 (56,35) in the +x/+y direction from point 1.  Therefore,
+            # d(top-left, 3) - d(top-left, 1) should equal d(3, 1)
+            p1_p3_distance = Coord(47, 30).distance(Coord(56, 35))
+            if (distances[3] - distances[1]) == p1_p3_distance:
+                return corner, distances
+        raise Exception("Couldn't find top-left corner!")
+
 
 def main():
     lights = Connections(read_data())
     print(f"Part one: {lights.find_middle()}")
+    origin_distances = lights.distances(2026)
+    top_left, tl_distances = lights.find_top_left()
+    o1, o2, o3 = origin_distances[1], origin_distances[2], origin_distances[3]
+    p1, p2, p3 = Coord(x=47, y=30), Coord(x=29, y=59), Coord(x=56, y=35)
+    possible_points = set(p1.all_n_away(o1)) & set(p2.all_n_away(o2)) & set(p3.all_n_away(o3))
+    # We know that the top-left corner is up and to the left of p1, so we know that the sum of the corner's coordinates
+    # must be equal to the sum of p1's coordinates minus the distance
+    tl_x_plus_y = p1.x + p1.y - tl_distances[1]
+    for point in reversed(list(possible_points)):
+        # Similarly, we know that for the real point, it's down and to the right of the top-left corner,
+        # so the sum of its coordinates must be the sum of the corner's coordinates plus the distance to the corner
+        if point.x + point.y == origin_distances[top_left] + tl_x_plus_y:
+            print(f"Part two: {point.x},{point.y}")
+            return
+    raise Exception("Wasn't able to find coords for node 2026")
 
 
 if __name__ == "__main__":

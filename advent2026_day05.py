@@ -9,34 +9,54 @@ from utils import read_data
 
 DIGITS = re.compile(r"\d+")
 
+def append(digits: list[int], val: int) -> int:
+    if val == 0:
+        return digits[0]
+    return int(str(val) + str(digits[0]))
+
+def mult(digits: list[int], val: int) -> int:
+    return val * digits[0]
+
+def div(digits: list[int], val: int) -> int:
+    return floor(val / digits[0])
+
+def replace(digits: list[int], val: int) -> int:
+    return int(str(val).replace(str(digits[0]), str(digits[1])))
+
+def octal(_, val: int) -> int:
+    return int(f"{val:o}")
+
+def backspace(_, val: int) -> int:
+    return int(str(val)[:-1] or "0")
+
 
 class Machine:
-    buttons: dict[str, Callable[..., int]] = {}
+    button_types: dict[str, Callable[..., int]] = {
+        "oct": octal,
+        "bksp": backspace,
+        "*": mult,
+        "/": div,
+        "->": replace,
+        "": append
+    }
 
     def __init__(self, buttons_str: str):
-        buttons: dict[str, Callable[..., int]] = {}
+        button_partials: dict[str, Callable[..., int]] = {}
         for button_str in buttons_str.split(" "):
-            numbers = DIGITS.findall(button_str)
-            if "oct" in button_str:
-                buttons[button_str] = Machine.oct
-            elif "bksp" in button_str:
-                buttons[button_str] = Machine.bksp
-            elif "*" in button_str:
-                buttons[button_str] = partial(Machine.mult, int(numbers[0]))
-            elif "/" in button_str:
-                buttons[button_str] = partial(Machine.div, int(numbers[0]))
-            elif "->" in button_str:
-                buttons[button_str] = partial(Machine.replace, int(numbers[0]), int(numbers[1]))
-            else:
-                buttons[button_str] = partial(Machine.append, int(numbers[0]))
-        self.buttons = buttons
+            digits = [int(x) for x in DIGITS.findall(button_str)]
+            for marker, func in self.button_types.items():
+                if marker in button_str:
+                    button_partials[button_str] = partial(func, digits)
+                    break
+
+        self.button_partials = button_partials
 
     def reachable_numbers(self, max_presses: int = 3) -> Iterable[int]:
         reached_nums = {0}
         for i in range(1, max_presses + 1):
             new_reached_nums = set(reached_nums)
             for num in reached_nums:
-                for button in self.buttons.values():
+                for button in self.button_partials.values():
                     new_num = button(num)
                     if len(str(new_num)) <= 4:
                         new_reached_nums.add(new_num)
@@ -44,32 +64,6 @@ class Machine:
                 break
             reached_nums = new_reached_nums
         return reached_nums
-
-    @staticmethod
-    def append(num: int, val: int) -> int:
-        if val == 0:
-            return num
-        return int(str(val) + str(num))
-
-    @staticmethod
-    def mult(num: int, val: int) -> int:
-        return val * num
-
-    @staticmethod
-    def div(num: int, val: int) -> int:
-        return floor(val / num)
-
-    @staticmethod
-    def replace(num_from: int, num_to: int, val: int) -> int:
-        return int(str(val).replace(str(num_from), str(num_to)))
-
-    @staticmethod
-    def oct(val: int) -> int:
-        return int(f"{val:o}")
-
-    @staticmethod
-    def bksp(val: int) -> int:
-        return int(str(val)[:-1] or "0")
 
 
 def main():

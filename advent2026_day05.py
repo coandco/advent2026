@@ -9,35 +9,15 @@ from utils import read_data
 
 DIGITS = re.compile(r"\d+")
 
-def append(digits: list[int], val: int) -> int:
-    if val == 0:
-        return digits[0]
-    return int(str(val) + str(digits[0]))
-
-def mult(digits: list[int], val: int) -> int:
-    return val * digits[0]
-
-def div(digits: list[int], val: int) -> int:
-    return floor(val / digits[0])
-
-def replace(digits: list[int], val: int) -> int:
-    return int(str(val).replace(str(digits[0]), str(digits[1])))
-
-def octal(_, val: int) -> int:
-    return int(f"{val:o}")
-
-def backspace(_, val: int) -> int:
-    return int(str(val)[:-1] or "0")
-
 
 class Machine:
     button_types: dict[str, Callable[..., int]] = {
-        "oct": octal,
-        "bksp": backspace,
-        "*": mult,
-        "/": div,
-        "->": replace,
-        "": append
+        "oct": lambda _, val: int(f"{val:o}"),
+        "bksp": lambda _, val: int(str(val)[:-1] or "0"),
+        "*": lambda digits, val: val * digits[0],
+        "/": lambda digits, val: floor(val / digits[0]),
+        "->": lambda digits, val: int(str(val).replace(str(digits[0]), str(digits[1]))),
+        "": lambda digits, val: int(str(val) + str(digits[0])) if val else digits[0],
     }
 
     def __init__(self, buttons_str: str):
